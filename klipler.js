@@ -1,0 +1,70 @@
+// Her klip: çerçeve, süre, sesler [dosya, başlangıç, ses düzeyi] ve o anki duruşu yazan yönetmen.
+// el konuşmaya eşlik eder: vurguda önkol iner, durakta gevşer. [sol açı, sağ açı, büyüklük]
+const eslik=(d,t,bas,guc=1)=>{const p=plan(d),u=t-bas;let v=0,r=0;p.vur.forEach(([q],i)=>{const z=u-q;if(z>-.18&&z<.55){const k=z<0?yum((z+.18)/.18):1-yum(z/.55);v+=k;r+=(z<0?-1:0)*Math.sin(yum((z+.18)/.18)*Math.PI)*.5}});
+ let g=0;p.dur.forEach(([q,w])=>{if(w-q>.22)g=Math.max(g,yum((u-q)/.3)*(1-yum((u-w+.1)/.2)))});
+ const a=(-v*9-r*5-g*6+Math.sin(t*2.3)*1.2)*guc;return[a,a*.8,1]};
+function acilis(S,t,nefes=1){ // 0..4.2
+ S.kol=[[0,'kapali'],[.95,'fer0'],[1.8,'fer05'],[1.89,'fer1'],[1.98,'fer15'],[2.08,'fer2'],[2.95,'asili']];
+ S.bak[0]+=sic([[0,0],[.45,-15],[1.0,12],[1.4,0],[2.9,0]],t);S.bak[1]+=sic([[0,0],[1.4,5],[2.6,0]],t);
+ S.cev+=iz([[.45,0],[.7,-5],[1,-5],[1.25,3],[1.6,0]],t);
+ S.bas[1]+=iz([[1.35,0],[1.65,-5],[2.0,4],[2.5,-3],[3.1,0]],t);S.don+=iz([[1.8,0],[2.25,-2.2],[2.5,1.8],[2.8,-.8],[3.1,0]],t);
+ S.goz+=iz([[1.4,0],[1.6,-.08],[2.2,-.08],[2.5,.25],[3.4,0]],t);S.nefes+=iz([[2.3,0],[2.8,1.8],[3.6,-.8],[4.1,0]],t);
+ S.kirpAn.push(.42,2.3);
+ const o=iz([[3.0,0],[3.2,1],[3.45,.9],[3.75,0]],t)*nefes;if(o>0)S.agiz=AGIZ.sus.map((v,i)=>lerp(v,AGIZ.u[i]*.5,o))}
+function kapanis(S,t){ // 0..3
+ const on=S.kol.length>1?S.kol[S.kol.length-1][1]:'asili';S.kapt=t;S.kolK=[[0,on],[.3,'fer2'],[.98,'fer15'],[1.07,'fer1'],[1.16,'fer05'],[1.26,'fer0'],[2.0,'kapali']];
+ S.bak[1]+=sic([[0,0],[.35,8],[1.5,0]],t);S.bas[1]+=iz([[.3,0],[.8,5],[1.25,-4],[1.5,5],[2,2]],t);S.don+=iz([[1.25,0],[1.5,1.6],[1.8,-1],[2.1,0]],t);
+ S.goz+=iz([[.35,0],[.8,-.15],[1.5,-.3],[2.2,-.12]],t);S.gulus+=iz([[1.6,0],[2,.5],[3,.35]],t);S.kirpAn.push(.33,1.5);S.nefes+=iz([[1.4,0],[1.8,1.4],[2.6,-.6]],t)}
+const kapat=(S,b)=>{S.kol=S.kolK.map(([a,...r])=>[a+b,...r]);S.kol[0][0]=0};
+
+const D=DUDAK;
+// ayakta dururken ağırlık bir bacaktan ötekine geçer
+const boyYasa=(S,t,g)=>{const q=iz([[0,-1],[2.2,-1],[3.1,1],[5.6,1],[6.5,-1]],t);S.kalca+=q*9*g;S.don+=q*.9*g;S.egil+=q*.5*g};
+// öne yürüyüş: dört çizimli adım; gövde basan ayağın üstüne kayar, basışta alçalır, geçişte yükselir
+function yuru(S,t){const son=3.36,ad=.28,n=Math.floor(t/ad),yr=t<son,k=yr?1:1-yum((t-son)/.4),f=kis(t/ad-n);S.bacak=yr?['sag','gec','sag2','gec2'][n%4]:'dur';
+ const ol=lerp(.3,1,1-Math.pow(1-kis(t/(son+.1)),1.6));S.adim=[ol,0,-(1-ol)*430];
+ const yn=Math.sin((t/ad-.5)*Math.PI/2);S.kalca+=yn*11*k;S.don+=yn*1.1*k;S.zipla+=(Math.cos(t/ad*Math.PI)*8+4)*k+iz([[son,0],[son+.16,9],[son+.5,0]],t);S.bas[1]+=iz([[son,0],[son+.18,6],[son+.5,0]],t);
+ S.el=[yn*7*k,0,1+yn*.04*k];S.goz+=iz([[3.3,0],[3.7,.2],[4.8,0]],t)}
+
+const HARFLER=[['Kapalı','sus'],['a','a'],['e','e'],['ı','i2'],['i','i'],['o','o'],['ö ü','oe'],['u','u'],['m b p','mbp'],['f v','fv'],['s t d n','dis'],['l','l'],['ş ç c','sc'],['r','r'],['k g','kg']];
+const vur=(t,a,g,s=.3)=>iz([[a-.1,0],[a+.02,g],[a+s,0]],t);
+const KLIP=[
+ {id:'tanisma',c:'yarim',g:'Fermuar',ad:'Baştan sona tanışma',ac:'Montunu açar, konuşur, geri kapatır.',soz:'Evet… Ağzım varmış. Normalde böyle konuşurum. Kısa… sakin… lafı uzatmadan. Şimdilik bu kadar.',sure:15.2,sesler:[['zip_ac',1.62,.5],['s1',3.95,1],['s3',6.5,1],['s9',11.5,1],['zip_kapat',13.3,.5]],
+  y(S,t){if(t<4.2)acilis(S,t,0);if(t>=6.2&&t<12.4){S.kol=[[0,'asili'],[6.3,'sun'],[10.6,'asili']]}if(t>12.4){kapanis(S,t-12.45);kapat(S,12.45)}if(t>3.6&&t<6.3){konus(S,D.s1,t-3.95);S.bak[0]+=sic([[4.75,0],[4.8,-14],[5.05,0]],t);S.goz+=iz([[5,0],[5.15,.22],[5.9,.05]],t)}
+   if(t>=6.3&&t<11.3){konus(S,D.s3,t-6.5);if(t>6.9&&t<10.6)S.el=eslik(D.s3,t,6.5)}if(t>=11.3&&t<12.75)konus(S,D.s9,t-11.5)}},
+ {id:'fermuar-ac',c:'yakin',g:'Fermuar',ad:'Önünü açma',ac:'Etrafa bakar, fermuarı tutar, indirir. Ağzı ortaya çıkınca nefes verir.',sure:4.6,sesler:[['zip_ac',1.62,.7]],y:(S,t)=>acilis(S,t)},
+ {id:'fermuar-kapa',c:'yakin',g:'Fermuar',ad:'Önünü kapama',ac:'Fermuarı çeker, yakasına gömülür.',sure:3.2,sesler:[['zip_kapat',.85,.7]],y(S,t){kapanis(S,t);kapat(S,0)}},
+ {id:'normal',c:'yakin',g:'Konuşma tarzı',ad:'Normal',ac:'Sakin ve düz. Duraklarda gözünü kaçırır, vurguda başı iner.',soz:'Normalde böyle konuşurum. Kısa… sakin… lafı uzatmadan.',sure:5.7,sesler:[['s3',.5,1]],y(S,t){konus(S,D.s3,t-.5)}},
+ {id:'alcak',c:'yakin',g:'Konuşma tarzı',ad:'Alçak sesle',ac:'Yaklaşır, sesini kısar, ağzını az açar.',soz:'Önemli bir şey söyleyeceksem… yaklaşırım.',sure:4.4,sesler:[['s4',.7,1.25]],
+  y(S,t){konus(S,D.s4,t-.7,{olcek:.72,bas:.6});const k=iz([[.1,0],[.9,.45],[2.5,.5],[3.2,1],[4.4,1]],t);S.kam=[1+k*.42,627,235];S.bas[1]+=k*6;S.goz-=k*.14;S.don+=k*1.6;S.bak[0]+=sic([[.1,0],[.15,-14],[.5,12],[.8,0]],t)}},
+ {id:'supheli',c:'yarim',g:'Konuşma tarzı',ad:'Şüpheli',ac:'Kollarını bağlar, tek kapağı kalkar, bakışını kaçırmaz.',soz:'Kesin kazandırır diyene de… böyle bakarım.',sure:4.6,sesler:[['s5',.5,1],['kumas',.25,.35]],
+  y(S,t){S.kol=[[0,'asili'],[.2,'bagli']];S.kirpYok=[2.1,4.3];konus(S,D.s5,t-.5,{kacir:0});const k=iz([[1.7,0],[2.2,1],[4.1,1],[4.5,.6]],t);S.goz-=k*.32;S.tek+=k*.62;S.don-=k*3.4;S.agizX+=k*6;S.agizE-=k*5;S.bak[0]+=k*8;S.kam=[1+k*.08,627,520]}},
+ {id:'sinirli',c:'yakin',g:'Konuşma tarzı',ad:'Sinirli',ac:'Bağırmaz. Kapakları içe iner, bulut kararır, yağmur başlar.',soz:'Sinirlenince, hava bozar.',sure:4.6,sesler:[['s6',.6,1],['yagmur',1.5,.45,1]],
+  y(S,t){S.kirpYok=[1.7,3.7];konus(S,D.s6,t-.6,{kacir:0,olcek:1.06});const k=iz([[.2,0],[.6,.6],[1.8,1],[4,1],[4.6,.7]],t);S.egim=-k*13;S.goz-=k*.14;S.kara=iz([[1.4,0],[2.2,1],[4.6,1]],t);S.yagmur=iz([[1.8,0],[2.3,1],[4.6,1]],t);S.bas[1]+=k*4;S.agizE+=k*1}},
+ {id:'keyifli',c:'yakin',g:'Konuşma tarzı',ad:'Keyifli',ac:'Gözü kısılır, arkasından güneş çıkar. Gülüşü küçük kalır.',soz:'Keyfim yerindeyse, güneş çıkar. Abartmam.',sure:5,sesler:[['s7',.5,1]],
+  y(S,t){S.kol=[[0,'cep']];konus(S,D.s7,t-.5,{kacir:.6});S.gulus=iz([[.3,0],[.8,.7],[2.7,1],[3.1,.35],[3.9,.35],[4.2,.7]],t);S.gunes=iz([[1.6,0],[2.4,1],[5,1]],t);S.don+=iz([[1.6,0],[2.2,2.4],[2.9,2],[3.2,0]],t)}},
+ {id:'selam',c:'yarim',g:'El hareketi',ad:'Selam',ac:'Elini omuz hizasına kaldırır, dirsekten sallar.',soz:'Selam.',sure:3.4,sesler:[['s20',.95,1]],y(S,t){konus(S,D.s20,t-.95);S.kol=[[0,'asili'],[.35,'selam'],[2.35,'asili']];const s=iz([[.85,0],[1.05,1],[1.3,-1],[1.55,1],[1.8,-.8],[2.05,.4],[2.3,0]],t);S.el=[s*8.5,0,1];S.don+=iz([[.4,0],[.9,-1.6],[2.3,-1.2],[2.9,0]],t);S.goz+=iz([[.5,0],[.9,.2],[2.2,.08],[2.8,0]],t);S.gulus=iz([[.9,0],[1.6,.5],[3.2,.35]],t)}},
+ {id:'el-anlat',c:'yarim',g:'El hareketi',ad:'Anlatma',ac:'Avucu açılır; önkol vurguda iner, durakta gevşer.',soz:'Normalde böyle konuşurum. Kısa… sakin… lafı uzatmadan.',sure:6.1,sesler:[['s3',.7,1]],y(S,t){konus(S,D.s3,t-.7);S.kol=[[0,'asili'],[.4,'sun'],[5,'asili']];if(t>1&&t<5)S.el=eslik(D.s3,t,.7)}},
+ {id:'iki-el',c:'yarim',g:'El hareketi',ad:'İki elle anlatma',ac:'Önce bir yolu, sonra ötekini tartar; bakışı ellerini izler.',soz:'İki yol var. Ya denersin… ya da izlersin.',sure:6.2,sesler:[['s26',.6,1]],
+  y(S,t){const p=D.s26.kelime,a=.6+p[3][1],b=.6+p[p.length-2][1]-.15;konus(S,D.s26,t-.6,{kacir:0});S.kol=[[0,'asili'],[.3,'ikiel'],[5.2,'asili']];const q=iz([[a-.3,0],[a,-1],[b-.3,-1],[b+.05,1],[4.5,1],[4.9,0]],t),v=vur(t,.95,-7,.4);if(t<5.2)S.el=[-q*8+v,q*8+v,1];S.bak[0]+=sic([[0,0],[a-.25,-12],[a+.45,0],[b-.2,12],[b+.55,0]],t);S.don+=q*1.7;S.egil-=q*.8}},
+ {id:'el-isaret',c:'yarim',g:'El hareketi',ad:'Bir dakika',ac:'Parmağını kaldırır, bakışı önce parmağa sonra sana gelir.',soz:'Bir dakika.',sure:3.5,sesler:[['s21',.95,1]],y(S,t){konus(S,D.s21,t-.95);S.kol=[[0,'asili'],[.4,'bir'],[2.5,'asili']];S.el=[vur(t,1.08,-5)+vur(t,1.35,-3),0,1];S.bak[0]+=sic([[0,0],[.6,-14],[1,0]],t);S.goz+=iz([[.5,0],[.9,.22],[2.4,.1],[2.9,0]],t);S.don+=iz([[.5,0],[.9,-1.6],[2.5,-1.1],[3,0]],t)}},
+ {id:'el-dur',c:'yarim',g:'El hareketi',ad:'Dur',ac:'Avucunu sana doğru uzatır, başını hafifçe sallar.',soz:'Dur bakalım.',sure:3.6,sesler:[['s22',.85,1]],y(S,t){konus(S,D.s22,t-.85);S.kol=[[0,'asili'],[.35,'avuc'],[2.6,'asili']];S.el=[0,0,1+vur(t,.98,.09)];S.goz-=iz([[.4,0],[.8,.2],[2.7,.2],[3.1,0]],t);const s=iz([[1.6,0],[1.8,1],[2.05,-1],[2.3,.6],[2.5,0]],t);S.cev+=s*9;S.bas[0]+=s*6;S.don+=s}},
+ {id:'goster',c:'yarim',g:'El hareketi',ad:'Sana diyorum',ac:'Parmağıyla doğrudan izleyeni gösterir.',soz:'Sana diyorum.',sure:3.5,sesler:[['s23',.85,1]],y(S,t){konus(S,D.s23,t-.85,{kacir:0});S.kol=[[0,'asili'],[.4,'goster'],[2.5,'asili']];S.el=[0,0,1+vur(t,1,.08)+vur(t,1.32,.05)];S.kirpYok=[.8,2.4];S.tek+=iz([[.7,0],[1.1,.3],[2.4,.3],[2.8,0]],t);S.don+=iz([[.4,0],[.9,1.8],[2.5,1.4],[3,0]],t);S.bas[1]+=iz([[.6,0],[1,5],[2.5,4],[3,0]],t)}},
+ {id:'say',c:'yarim',g:'El hareketi',ad:'Sayma',ac:'Bir, iki, üç. Parmaklar sesle açılır.',soz:'Bir… iki… üç.',sure:6.2,sesler:[['s24',.7,1]],y(S,t){const w=D.s24.kelime,q=i=>.7+w[i][1]-.08;konus(S,D.s24,t-.7,{kacir:0});S.kol=[[0,'asili'],[.3,'bir'],[q(1),'iki',.3],[q(2),'uc',.3],[5.3,'asili']];S.el=[vur(t,q(0)+.05,-4),0,1];S.bak[0]+=sic([[0,0],[q(1)-.35,-13],[q(1)+.1,0]],t)}},
+ {id:'azicik',c:'yarim',g:'El hareketi',ad:'Azıcık',ac:'İki parmağının arasını gösterir, gözünü kısar.',soz:'Azıcık. Şu kadar.',sure:3.9,sesler:[['s25',.8,1]],y(S,t){konus(S,D.s25,t-.8,{kacir:0});S.kol=[[0,'asili'],[.4,'az'],[2.9,'asili']];const k=iz([[.7,0],[1.1,1],[2.7,1],[3.2,0]],t);S.goz-=k*.28;S.don-=k*1.8;S.bak[0]-=k*7;S.el=[vur(t,1.02,-4)+vur(t,1.75,-4),0,1]}},
+ {id:'onay',c:'yarim',g:'El hareketi',ad:'Onay',ac:'Baş parmağını kaldırır. Kısa bir baş hareketi, küçük bir gülüş.',soz:'Bu olur.',sure:3.2,sesler:[['s27',.75,1]],y(S,t){konus(S,D.s27,t-.75,{kacir:0});S.kol=[[0,'asili'],[.35,'onay'],[2.3,'asili']];S.el=[vur(t,1.15,-7,.4),0,1];S.gulus=iz([[1.1,0],[1.6,.7],[2.6,.5],[3.2,.2]],t);S.bas[1]+=iz([[1.05,0],[1.25,9],[1.6,0]],t);S.goz-=iz([[1.1,0],[1.5,.12],[2.6,.1],[3,0]],t)}},
+ {id:'omuz',c:'yarim',g:'El hareketi',ad:'Omuz silkme',ac:'Önce düşünür, sonra omuzları kalkar, avuçları açılır.',soz:'Bilmiyorsam… bilmiyorum derim.',sure:4.3,sesler:[['s8',.6,1]],
+  y(S,t){konus(S,D.s8,t-.6,{kacir:0});S.bak[0]+=sic([[0,0],[1.35,15],[1.75,-6],[1.95,0]],t);S.bak[1]+=sic([[0,0],[1.35,-9],[1.95,0]],t);S.goz+=iz([[1.35,0],[1.5,.3],[2.1,.2],[3,0]],t);const k=iz([[1.6,0],[1.95,1],[2.85,.9],[3.2,0]],t);S.bas[1]+=k*9;S.don-=k*2.4;S.kol=[[0,'asili'],[1.6,'silk',.5],[2.95,'asili']]}},
+ {id:'dusun',c:'yarim',g:'El hareketi',ad:'Düşünme',ac:'Elini çenesine götürür, yukarı bakar, sonra sana döner.',sure:4.8,sesler:[],y(S,t){S.kol=[[0,'asili'],[.4,'dusun'],[3.9,'asili']];S.bak[0]+=sic([[0,0],[.8,14],[2.1,-13],[3.1,0]],t);S.bak[1]+=sic([[0,0],[.8,-9],[2.1,-8],[3.1,0]],t);S.goz+=iz([[.7,0],[1,-.12],[2.9,-.12],[3.15,.25],[3.9,0]],t);S.don+=iz([[.5,0],[1,-1.6],[1.9,-1.6],[2.4,1.2],[3,1.2],[3.4,0]],t);S.kirpAn.push(.76,2.06,3.06)}},
+ {id:'bagla',c:'yarim',g:'El hareketi',ad:'Kolları bağlama',ac:'Kollarını bağlar, bekler, bir kaşını kaldırır.',sure:4.6,sesler:[['kumas',.45,.45]],y(S,t){S.kol=[[0,'asili'],[.4,'bagli',.5],[3.9,'asili']];const k=iz([[1.4,0],[1.9,1],[3.3,1],[3.8,0]],t);S.goz-=k*.2;S.tek+=k*.5;S.don+=k*2.2;S.kirpYok=[1.3,3.4];S.bas[1]+=iz([[.5,0],[.75,6],[1.2,0]],t)}},
+ {id:'boy-dur',c:'boydan',g:'Boydan',ad:'Ayakta bekleme',ac:'Nefes alır, ağırlığını bir bacaktan ötekine verir, etrafa bakar.',sure:7,sesler:[],y(S,t){boyYasa(S,t,1);S.bak[0]+=sic([[0,0],[1.4,-15],[2.4,0],[4.2,14],[5.1,0]],t);S.cev+=iz([[1.4,0],[1.7,-5],[2.4,-5],[2.7,0],[4.2,0],[4.5,5],[5.1,5],[5.4,0]],t)}},
+ {id:'boy-konus',c:'boydan',g:'Boydan',ad:'Ayakta konuşma',ac:'Önce tek eli, sonra iki eli konuşmaya katılır.',soz:'Normalde böyle konuşurum. Kısa… sakin… lafı uzatmadan.',sure:6.2,sesler:[['s3',.7,1]],y(S,t){boyYasa(S,t,.7);konus(S,D.s3,t-.7);S.kol=[[0,'asili'],[.4,'sun'],[2.55,'ikiel'],[5,'asili']];if(t>1&&t<5)S.el=eslik(D.s3,t,.7)}},
+ {id:'boy-cep',c:'boydan',g:'Boydan',ad:'Eller cepte',ac:'Öteki elini de cebine sokar, öyle konuşur.',soz:'Keyfim yerindeyse, güneş çıkar. Abartmam.',sure:5.8,sesler:[['kumas',.45,.5],['s7',1.3,1]],y(S,t){boyYasa(S,t,1);konus(S,D.s7,t-1.3,{kacir:.6});S.kol=[[0,'asili'],[.4,'cep']];S.gulus=iz([[1.2,0],[1.8,.6],[4,.4],[5,.6]],t)}},
+ {id:'boy-selam',c:'boydan',g:'Boydan',ad:'Boydan selam',ac:'Bir elini kaldırır, öteki cebinde kalır.',soz:'Selam.',sure:3.6,sesler:[['s20',.95,1]],y(S,t){boyYasa(S,t,.6);konus(S,D.s20,t-.95);S.kol=[[0,'asili'],[.35,'selam'],[2.45,'asili']];const s=iz([[.85,0],[1.05,1],[1.3,-1],[1.55,1],[1.8,-.8],[2.05,.4],[2.3,0]],t);S.el=[s*8.5,0,1];S.kalca+=iz([[.4,0],[.9,9],[2.4,8],[3,0]],t);S.don+=iz([[.4,0],[.9,-2],[2.4,-1.5],[3,0]],t)}},
+ {id:'boy-fermuar',c:'boydan',g:'Boydan',ad:'Boydan montunu açma',ac:'Fermuarı indirir, ağzı ortaya çıkar, konuşur.',soz:'Evet… Ağzım varmış.',sure:6.4,sesler:[['zip_ac',1.62,.7],['s1',3.9,1]],y(S,t){boyYasa(S,t,.6);acilis(S,t,0);konus(S,D.s1,t-3.9)}},
+ {id:'boy-yuru',c:'boydan',g:'Boydan',ad:'Yürüyüp gelme',ac:'Uzaktan sana doğru yürür, durur, selam verir.',soz:'Selam.',sure:6.6,sesler:[['s20',4.5,1]],y(S,t){yuru(S,t);if(t>4)konus(S,D.s20,t-4.5);if(t>3.6){S.kol=[[0,'asili'],[3.95,'selam'],[5.7,'asili']];S.el=[iz([[4.4,0],[4.6,1],[4.85,-1],[5.1,1],[5.35,-.6],[5.6,0]],t)*8.5,0,1]}}},
+ {id:'bakis',c:'yakin',g:'Göz ve ağız',ad:'Bakışlar',ac:'Sana bakar, sola, sağa ve yukarı bakar, açılır, kısılır, kırpar.',sure:7.4,sesler:[],y(S,t){S.bak[0]+=sic([[0,0],[.8,-18],[1.6,18],[2.4,8],[3.2,0]],t);S.bak[1]+=sic([[0,0],[2.4,-9],[3.2,0]],t);S.cev+=iz([[.8,0],[1.05,-6],[1.6,-6],[1.9,6],[2.5,4],[3.4,0]],t);S.goz+=iz([[3.5,0],[3.65,.6],[4.4,.55],[4.7,-.5],[5.6,-.5],[5.9,0]],t);S.kirpAn.push(.76,1.56,3.16,6.4,6.66)}},
+ {id:'agizlar',c:'yakin',g:'Göz ve ağız',ad:'Ağız şekilleri',ac:'Türkçedeki her ses için bir şekil.',sure:HARFLER.length*.62+.3,sesler:[],etiket:t=>HARFLER[Math.min(HARFLER.length-1,Math.floor(t/.62))][0],y(S,t){const i=Math.min(HARFLER.length-1,Math.floor(t/.62)),A=AGIZ[HARFLER[Math.max(0,i-1)][1]],B=AGIZ[HARFLER[i][1]],q=yum((t-i*.62)/.09);S.agiz=A.map((v,j)=>lerp(v,B[j],q));S.kam=[1.35,627,235]}},
+];
+let CERCEVE=null;// null: klibin kendi çerçevesi; yakin | yarim | boydan
+function durus(k,t){const S=DUZ();S.t=t;if(k)k.y(S,t);yasa(S,t);S.cer=CER[CERCEVE||(k&&k.c)||'yarim'];return S}

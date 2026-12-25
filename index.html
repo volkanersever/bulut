@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bulut karakter sahnesi</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Bulut kafalı karakterin hareketleri: birine dokun, sesiyle oynasın.">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--zemin:#4b5a66;--koyu:#17191b;--bulut:#e4e7ea;--soluk:#c3ccd3;--isik:#e6cf86}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--koyu);color:var(--bulut);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,340px);min-height:100vh}
+.sahne{background:#576774;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.tuval{flex:1;min-height:0;display:grid;place-items:end center;position:relative}
+canvas{display:block;width:min(100%,calc(100vh - 128px));aspect-ratio:1;cursor:pointer}
+canvas.saydam{background:repeating-conic-gradient(#8b969f 0 25%,#a3adb5 0 50%) 0 0/28px 28px}
+#harf{position:absolute;left:24px;top:18px;font-size:44px;font-weight:700;line-height:1}
+#yuk{position:absolute;inset:0;display:grid;place-items:center;background:#576774}
+.cubuk{background:var(--koyu);padding:12px 20px 14px;display:grid;gap:8px}
+.soz{min-height:48px;margin:0;font-weight:600;line-height:1.35;display:flex;align-items:center}
+.dugme{display:flex;gap:8px;align-items:center}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+.dugme button{border-radius:8px;padding:0 14px;background:#2b2f33;font-weight:600}
+.dugme button[aria-pressed=true]{background:var(--bulut);color:var(--koyu)}
+#oyna{min-width:96px;background:var(--bulut);color:var(--koyu)}
+input{flex:1;height:44px;accent-color:var(--bulut);margin:0}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--isik);outline-offset:2px}
+nav{padding:26px 20px 40px}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px}nav>p{margin:0 0 18px;color:var(--soluk);font-size:15px}
+h2{font-size:15px;margin:20px 0 4px;color:var(--soluk);font-weight:600}
+.ayar{display:grid;gap:10px;margin:0 0 6px}.ayar>div{display:flex;gap:2px;background:#24272a;border-radius:8px;padding:3px}
+.ayar button{flex:1;padding:0 4px;border-radius:6px;font-size:14px;font-weight:600;min-height:40px;color:var(--soluk)}.ayar button[aria-pressed=true]{background:var(--bulut);color:var(--koyu)}
+#liste button{display:grid;grid-template-columns:30px 1fr;width:100%;text-align:left;padding:9px 10px;border-radius:8px;align-items:baseline}
+#liste button b{font-weight:600;color:var(--soluk)}#liste button span{font-weight:600}
+#liste button small{grid-column:2;font-size:14px;line-height:1.35;color:var(--soluk)}
+#liste button:hover{background:#24272a}
+#liste button[aria-current=true]{background:var(--bulut);color:var(--koyu)}#liste button[aria-current=true] *{color:inherit}
+@media(max-width:820px),(max-aspect-ratio:1){main{display:block}.sahne{height:auto;z-index:1}canvas{width:min(100%,50vh)}.cubuk{padding:8px 14px 10px;gap:4px}.soz{min-height:42px;font-size:15px}.dugme button{padding:0 11px}#oyna{min-width:84px}
+nav{padding:16px 14px 32px}h1{font-size:28px}nav>p{margin-bottom:8px}h2{margin:12px 0 4px}.grup{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px}#liste button{background:#24272a;padding:8px 10px;align-items:center;grid-template-columns:22px 1fr;scroll-margin-top:75vh}#liste button small{display:none}}
+</style></head><body>
+<main>
+<section class="sahne" aria-label="Sahne">
+ <div class="tuval"><canvas id="t" width="1080" height="1080" tabindex="0" role="img" aria-label="Bulut karakteri"></canvas><div id="harf"></div><div id="yuk">Çizimler yükleniyor…</div></div>
+ <div class="cubuk"><p class="soz" id="soz"></p>
+ <div class="dugme"><button id="oyna">Oynat</button><input id="sure" type="range" min="0" max="1000" value="0" aria-label="Zaman"><button id="yavas" aria-pressed="false">Yavaş</button><button id="dongu" aria-pressed="false">Tekrarla</button></div></div>
+</section>
+<nav><h1>Bulut</h1><p>Birine dokun, sesiyle oynasın.</p>
+<div class="ayar"><div id="cerceve" role="group" aria-label="Çerçeve"><button data-v="">Önerilen</button><button data-v="yakin">Yakın</button><button data-v="yarim">Yarım</button><button data-v="boydan">Boydan</button></div>
+<div id="zemin" role="group" aria-label="Zemin"><button data-v="duz">Gri</button><button data-v="saydam">Saydam</button><button data-v="yesil">Yeşil</button><button data-v="acik">Açık</button><button data-v="koyu">Koyu</button></div>
+<div role="group" aria-label="Ekler"><button id="ek" aria-pressed="true">Güneş ve yağmur</button><button id="kenar" aria-pressed="false">Açık kenar çizgisi</button></div></div><div id="liste"></div></nav>
+</main>
+<script src="dudak.js"></script><script src="bulut.js"></script><script src="govde.js"></script><script src="klipler.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),c=$('t'),g=c.getContext('2d');let k=KLIP[0],t=0,oynuyor=false,yavas=false,dongu=false,bos=0,son=0,hazir=false;
+let ses,tampon={},calan=[];
+const dosya=n=>tampon[n]||(tampon[n]=fetch('ses/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ses.decodeAudioData(b)));
+let gr='',no=0,h='';for(const q of KLIP){if(q.g!==gr){gr=q.g;h+=(no?'</div>':'')+`<h2>${gr}</h2><div class="grup">`}h+=`<button data-id="${q.id}"><b>${++no}</b><span>${q.ad}</span><small>${q.ac}</small></button>`}$('liste').innerHTML=h+'</div>';
+const sustur=()=>{calan.forEach(s=>{try{s.stop()}catch{}});calan=[]};
+let sira=0;
+async function basla(an=0){const benim=++sira;sustur();ses=ses||new(window.AudioContext||window.webkitAudioContext);try{await ses.resume()}catch{}
+ let b=[];try{b=await Promise.all(k.sesler.map(([n])=>dosya(n)))}catch{}
+ if(benim!==sira)return;t=an;oynuyor=true;son=ses.currentTime;
+ if(!yavas)k.sesler.forEach(([,bas,duz],i)=>{if(!b[i])return;const s=ses.createBufferSource(),v=ses.createGain();s.buffer=b[i];v.gain.value=duz;s.connect(v).connect(ses.destination);const f=bas-an,kal=Math.max(0,-f);if(kal<b[i].duration){s.start(son+Math.max(0,f),kal);s.stop(son+k.sure-an);calan.push(s)}});yaz()}
+function dur(){sira++;oynuyor=false;sustur();yaz()}
+function yaz(){$('oyna').textContent=oynuyor?'Durdur':'Oynat';$('soz').textContent=k.soz?'“'+k.soz+'”':k.ac;document.querySelectorAll('#liste button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===k.id))}
+function sec(id){k=KLIP.find(q=>q.id===id)||KLIP[0];try{history.replaceState(null,'','#'+k.id)}catch{}basla(0)}
+function kare(){if(hazir){if(oynuyor){const s=ses.currentTime;t+=(s-son)*(yavas?.4:1);son=s;if(t>=k.sure){if(dongu)basla(0);else{oynuyor=false;t=k.sure;yaz()}}$('sure').value=t/k.sure*1000}
+ ciz(g,durus(k,t),t,c.width);$('harf').textContent=k.etiket?k.etiket(t):''}requestAnimationFrame(kare)}
+$('liste').onclick=e=>{const b=e.target.closest('button');if(b)sec(b.dataset.id)};
+const gec=()=>oynuyor?dur():basla(t>=k.sure-.05?0:t);$('oyna').onclick=gec;c.onclick=gec;c.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();gec()}};
+$('sure').oninput=e=>{if(oynuyor)dur();t=e.target.value/1000*k.sure};
+const secim=(id,uygula)=>{const b=[...$(id).children],ver=v=>{b.forEach(q=>q.setAttribute('aria-pressed',q.dataset.v===v));uygula(v)};$(id).onclick=e=>{const q=e.target.closest('button');if(q)ver(q.dataset.v)};ver(b[0].dataset.v)};
+secim('cerceve',v=>{CERCEVE=v||null});secim('zemin',v=>{ORTAM.zemin=v;c.className=v==='saydam'?'saydam':''});
+for(const i of['ek','kenar'])$(i).onclick=e=>{ORTAM[i]=!ORTAM[i];e.currentTarget.setAttribute('aria-pressed',ORTAM[i])};
+$('yavas').onclick=e=>{yavas=!yavas;e.currentTarget.setAttribute('aria-pressed',yavas);if(oynuyor)basla(t)};
+$('dongu').onclick=e=>{dongu=!dongu;e.currentTarget.setAttribute('aria-pressed',dongu)};
+const ilk=KLIP.find(q=>'#'+q.id===location.hash);if(ilk)k=ilk;yaz();
+yukle().then(()=>{hazir=true;$('yuk').remove()}).catch(e=>{$('yuk').textContent='Çizim yüklenemedi: '+e.message});kare();
+}
+</script></body></html>
